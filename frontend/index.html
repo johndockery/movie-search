@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Semantic Movie Search</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .movie-card {
+            transition: all 0.3s ease;
+        }
+        .movie-card:hover {
+            transform: translateY(-2px);
+        }
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">🎬 Semantic Movie Search</h1>
+            <p class="text-gray-600">Search movies using natural language - try "space adventures" or "romantic comedies with happy endings"</p>
+        </header>
+
+        <div class="mb-8">
+            <div class="relative max-w-2xl mx-auto">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Search for movies semantically..."
+                    class="w-full px-6 py-4 text-lg border border-gray-300 rounded-full shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                <button 
+                    id="searchButton"
+                    class="absolute right-2 top-1/2 transform -translate-y-1/2 bg-blue-500 text-white px-6 py-2 rounded-full hover:bg-blue-600 transition-colors"
+                >
+                    Search
+                </button>
+            </div>
+            <div id="searchStatus" class="text-center mt-4 text-gray-600"></div>
+        </div>
+
+        <div id="loadingState" class="hidden">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="skeleton h-40 rounded-lg"></div>
+                <div class="skeleton h-40 rounded-lg"></div>
+                <div class="skeleton h-40 rounded-lg"></div>
+                <div class="skeleton h-40 rounded-lg"></div>
+            </div>
+        </div>
+
+        <div id="results" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+
+        <div id="emptyState" class="hidden text-center py-20">
+            <svg class="w-24 h-24 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 4v16M17 4v16M3 8h4m10 0h4M5 12h14M5 16h14"></path>
+            </svg>
+            <h3 class="text-xl font-semibold text-gray-600 mb-2">No movies found</h3>
+            <p class="text-gray-500">Try searching with different keywords</p>
+        </div>
+
+        <div id="welcomeState" class="text-center py-20">
+            <svg class="w-24 h-24 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+            <h3 class="text-xl font-semibold text-gray-600 mb-2">Start searching</h3>
+            <p class="text-gray-500">Enter a query above to find movies</p>
+            <div class="mt-6">
+                <p class="text-sm text-gray-500 mb-3">Try these example searches:</p>
+                <div class="flex flex-wrap justify-center gap-2">
+                    <button class="example-search px-4 py-2 bg-white border border-gray-300 rounded-full text-sm hover:bg-gray-50">
+                        movies about artificial intelligence
+                    </button>
+                    <button class="example-search px-4 py-2 bg-white border border-gray-300 rounded-full text-sm hover:bg-gray-50">
+                        dark psychological thrillers
+                    </button>
+                    <button class="example-search px-4 py-2 bg-white border border-gray-300 rounded-full text-sm hover:bg-gray-50">
+                        feel-good animated films
+                    </button>
+                    <button class="example-search px-4 py-2 bg-white border border-gray-300 rounded-full text-sm hover:bg-gray-50">
+                        epic historical battles
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+        const searchInput = document.getElementById('searchInput');
+        const searchButton = document.getElementById('searchButton');
+        const resultsDiv = document.getElementById('results');
+        const loadingState = document.getElementById('loadingState');
+        const emptyState = document.getElementById('emptyState');
+        const welcomeState = document.getElementById('welcomeState');
+        const searchStatus = document.getElementById('searchStatus');
+
+        let searchTimeout;
+
+        async function searchMovies(query) {
+            if (!query.trim()) {
+                showWelcomeState();
+                return;
+            }
+
+            showLoadingState();
+            searchStatus.textContent = 'Searching...';
+
+            try {
+                const response = await fetch(`${API_URL}/search`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ query, limit: 20 })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Search failed');
+                }
+
+                const movies = await response.json();
+                displayResults(movies, query);
+            } catch (error) {
+                console.error('Search error:', error);
+                searchStatus.textContent = 'Error connecting to server. Make sure the backend is running.';
+                searchStatus.className = 'text-center mt-4 text-red-600';
+                hideLoadingState();
+            }
+        }
+
+        function displayResults(movies, query) {
+            hideLoadingState();
+            welcomeState.classList.add('hidden');
+
+            if (movies.length === 0) {
+                emptyState.classList.remove('hidden');
+                resultsDiv.innerHTML = '';
+                searchStatus.textContent = `No results for "${query}"`;
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            searchStatus.textContent = `Found ${movies.length} movies matching "${query}"`;
+            searchStatus.className = 'text-center mt-4 text-gray-600';
+
+            resultsDiv.innerHTML = movies.map(movie => `
+                <div class="movie-card bg-white rounded-lg shadow-md p-6 hover:shadow-lg">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="text-xl font-bold text-gray-800">${movie.title}</h3>
+                        <div class="flex gap-2">
+                            ${movie.match_type ? `<span class="text-xs px-2 py-1 bg-blue-100 text-blue-800 rounded-full">${movie.match_type}</span>` : ''}
+                            <span class="text-xs px-2 py-1 bg-green-100 text-green-800 rounded-full">
+                                ${(movie.score * 100).toFixed(0)}% match
+                            </span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4 text-sm text-gray-600 mb-3">
+                        <span>${movie.year}</span>
+                        <span>•</span>
+                        <span>${movie.runtime} min</span>
+                        <span>•</span>
+                        <span class="flex items-center">
+                            ⭐ ${movie.rating}/10
+                        </span>
+                    </div>
+                    <p class="text-gray-700 mb-3 line-clamp-3">${movie.description}</p>
+                    <div class="text-sm text-gray-600">
+                        <p class="mb-1"><strong>Genre:</strong> ${movie.genre}</p>
+                        <p class="mb-1"><strong>Director:</strong> ${movie.director}</p>
+                        <p class="line-clamp-1"><strong>Cast:</strong> ${movie.actors}</p>
+                        ${movie.revenue ? `<p class="mt-1"><strong>Revenue:</strong> $${movie.revenue}M</p>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showLoadingState() {
+            loadingState.classList.remove('hidden');
+            resultsDiv.innerHTML = '';
+            emptyState.classList.add('hidden');
+            welcomeState.classList.add('hidden');
+        }
+
+        function hideLoadingState() {
+            loadingState.classList.add('hidden');
+        }
+
+        function showWelcomeState() {
+            welcomeState.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+            resultsDiv.innerHTML = '';
+            searchStatus.textContent = '';
+        }
+
+        searchInput.addEventListener('input', (e) => {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                searchMovies(e.target.value);
+            }, 500);
+        });
+
+        searchButton.addEventListener('click', () => {
+            searchMovies(searchInput.value);
+        });
+
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                clearTimeout(searchTimeout);
+                searchMovies(searchInput.value);
+            }
+        });
+
+        document.querySelectorAll('.example-search').forEach(button => {
+            button.addEventListener('click', () => {
+                searchInput.value = button.textContent.trim();
+                searchMovies(searchInput.value);
+            });
+        });
+
+        async function checkBackendStatus() {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                if (response.ok) {
+                    const data = await response.json();
+                    if (!data.collection_loaded) {
+                        searchStatus.textContent = 'Backend is running but data not loaded. Please run: cd backend && python ingest.py';
+                        searchStatus.className = 'text-center mt-4 text-orange-600';
+                    }
+                }
+            } catch (error) {
+                searchStatus.textContent = 'Cannot connect to backend. Please start it with: cd backend && uvicorn main:app --reload';
+                searchStatus.className = 'text-center mt-4 text-red-600';
+            }
+        }
+
+        checkBackendStatus();
+    </script>
+</body>
+</html>
