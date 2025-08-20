@@ -3,91 +3,239 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Semantic Movie Search</title>
+    <title>CineSearch - Semantic Movie Discovery</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
         .movie-card {
-            transition: all 0.3s ease;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: slideUp 0.5s ease-out forwards;
+            opacity: 0;
         }
+        
         .movie-card:hover {
-            transform: translateY(-2px);
+            transform: translateY(-4px);
         }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .movie-card:nth-child(1) { animation-delay: 0.05s; }
+        .movie-card:nth-child(2) { animation-delay: 0.1s; }
+        .movie-card:nth-child(3) { animation-delay: 0.15s; }
+        .movie-card:nth-child(4) { animation-delay: 0.2s; }
+        .movie-card:nth-child(5) { animation-delay: 0.25s; }
+        .movie-card:nth-child(6) { animation-delay: 0.3s; }
+        .movie-card:nth-child(7) { animation-delay: 0.35s; }
+        .movie-card:nth-child(8) { animation-delay: 0.4s; }
+        .movie-card:nth-child(9) { animation-delay: 0.45s; }
+        .movie-card:nth-child(10) { animation-delay: 0.5s; }
+        
         .skeleton {
-            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
             background-size: 200% 100%;
             animation: loading 1.5s infinite;
         }
+        
         @keyframes loading {
             0% { background-position: 200% 0; }
             100% { background-position: -200% 0; }
         }
+        
+        .search-input {
+            transition: all 0.3s ease;
+        }
+        
+        .search-input:focus {
+            transform: translateY(-2px);
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .match-badge {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        
+        .keyword-badge {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        }
+        
+        .semantic-badge {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+        }
+        
+        .rating-star {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .genre-tag {
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+        }
+        
+        .result-number {
+            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+            width: 36px;
+            height: 36px;
+        }
     </style>
 </head>
-<body class="bg-gray-50">
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header with gradient -->
+    <div class="gradient-bg text-white py-16 px-4">
+        <div class="container mx-auto max-w-6xl">
+            <div class="text-center">
+                <h1 class="text-5xl font-bold mb-4 tracking-tight">
+                    🎬 CineSearch
+                </h1>
+                <p class="text-xl text-purple-100 max-w-2xl mx-auto">
+                    Discover movies using AI-powered semantic search. Find exactly what you're looking for with natural language.
+                </p>
+            </div>
+            
+            <!-- Search Bar -->
+            <div class="mt-10 max-w-3xl mx-auto">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        placeholder="Try 'movies about time travel' or 'Jonah Hill comedies'..."
+                        class="search-input w-full px-6 py-5 pr-14 text-lg text-gray-900 bg-white rounded-2xl shadow-2xl focus:outline-none focus:ring-4 focus:ring-purple-300 placeholder-gray-400"
+                    >
+                    <button 
+                        id="searchButton"
+                        class="absolute right-3 top-1/2 transform -translate-y-1/2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white p-3 rounded-xl hover:from-purple-700 hover:to-indigo-700 transition-all"
+                    >
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- Quick search suggestions -->
+                <div class="mt-4 flex flex-wrap justify-center gap-2">
+                    <button class="example-search px-4 py-2 bg-white/20 backdrop-blur-sm text-white rounded-full text-sm hover:bg-white/30 transition-all">
+                        🤖 artificial intelligence
+                    </button>
+                    <button class="example-search px-4 py-2 bg-white/20 backdrop-blur-sm text-white rounded-full text-sm hover:bg-white/30 transition-all">
+                        🌌 space adventures
+                    </button>
+                    <button class="example-search px-4 py-2 bg-white/20 backdrop-blur-sm text-white rounded-full text-sm hover:bg-white/30 transition-all">
+                        😱 psychological thrillers
+                    </button>
+                    <button class="example-search px-4 py-2 bg-white/20 backdrop-blur-sm text-white rounded-full text-sm hover:bg-white/30 transition-all">
+                        ❤️ romantic comedies
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Search Status Bar -->
+    <div class="bg-white border-b border-gray-200 py-3 px-4 sticky top-0 z-10 glass-effect">
+        <div class="container mx-auto max-w-6xl">
+            <div id="searchStatus" class="text-center text-gray-600 font-medium"></div>
+        </div>
+    </div>
+    
+    <!-- Main Content -->
     <div class="container mx-auto px-4 py-8 max-w-6xl">
-        <header class="text-center mb-10">
-            <h1 class="text-4xl font-bold text-gray-800 mb-2">🎬 Semantic Movie Search</h1>
-            <p class="text-gray-600">Search movies using natural language - try "space adventures" or "romantic comedies with happy endings"</p>
-        </header>
-
-        <div class="mb-8">
-            <div class="relative max-w-2xl mx-auto">
-                <input 
-                    type="text" 
-                    id="searchInput" 
-                    placeholder="Search for movies semantically..."
-                    class="w-full px-6 py-4 text-lg border border-gray-300 rounded-full shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                <button 
-                    id="searchButton"
-                    class="absolute right-2 top-1/2 transform -translate-y-1/2 bg-blue-500 text-white px-6 py-2 rounded-full hover:bg-blue-600 transition-colors"
-                >
-                    Search
-                </button>
-            </div>
-            <div id="searchStatus" class="text-center mt-4 text-gray-600"></div>
-        </div>
-
+        <!-- Loading State -->
         <div id="loadingState" class="hidden">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="skeleton h-40 rounded-lg"></div>
-                <div class="skeleton h-40 rounded-lg"></div>
-                <div class="skeleton h-40 rounded-lg"></div>
-                <div class="skeleton h-40 rounded-lg"></div>
+            <div class="max-w-4xl mx-auto space-y-4">
+                <div class="skeleton h-32 rounded-xl"></div>
+                <div class="skeleton h-32 rounded-xl"></div>
+                <div class="skeleton h-32 rounded-xl"></div>
+                <div class="skeleton h-32 rounded-xl"></div>
             </div>
         </div>
-
-        <div id="results" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
-
-        <div id="emptyState" class="hidden text-center py-20">
-            <svg class="w-24 h-24 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 4v16M17 4v16M3 8h4m10 0h4M5 12h14M5 16h14"></path>
-            </svg>
-            <h3 class="text-xl font-semibold text-gray-600 mb-2">No movies found</h3>
-            <p class="text-gray-500">Try searching with different keywords</p>
+        
+        <!-- Results List -->
+        <div id="results" class="max-w-4xl mx-auto space-y-4"></div>
+        
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-20 fade-in">
+            <div class="inline-flex items-center justify-center w-20 h-20 bg-gray-100 rounded-full mb-4">
+                <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <h3 class="text-2xl font-semibold text-gray-700 mb-2">No movies found</h3>
+            <p class="text-gray-500 mb-6">We couldn't find any movies matching your search.</p>
+            <button onclick="document.getElementById('searchInput').focus()" class="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl hover:from-purple-700 hover:to-indigo-700 transition-all">
+                Try Another Search
+            </button>
         </div>
-
+        
+        <!-- Welcome State -->
         <div id="welcomeState" class="text-center py-20">
-            <svg class="w-24 h-24 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-            </svg>
-            <h3 class="text-xl font-semibold text-gray-600 mb-2">Start searching</h3>
-            <p class="text-gray-500">Enter a query above to find movies</p>
-            <div class="mt-6">
-                <p class="text-sm text-gray-500 mb-3">Try these example searches:</p>
-                <div class="flex flex-wrap justify-center gap-2">
-                    <button class="example-search px-4 py-2 bg-white border border-gray-300 rounded-full text-sm hover:bg-gray-50">
-                        movies about artificial intelligence
-                    </button>
-                    <button class="example-search px-4 py-2 bg-white border border-gray-300 rounded-full text-sm hover:bg-gray-50">
-                        dark psychological thrillers
-                    </button>
-                    <button class="example-search px-4 py-2 bg-white border border-gray-300 rounded-full text-sm hover:bg-gray-50">
-                        feel-good animated films
-                    </button>
-                    <button class="example-search px-4 py-2 bg-white border border-gray-300 rounded-full text-sm hover:bg-gray-50">
-                        epic historical battles
-                    </button>
+            <div class="max-w-2xl mx-auto">
+                <div class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-purple-100 to-indigo-100 rounded-full mb-6">
+                    <svg class="w-10 h-10 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-2xl font-semibold text-gray-800 mb-3">Start Your Movie Discovery</h3>
+                <p class="text-gray-600 mb-8">
+                    Our AI understands natural language. Describe what you want to watch!
+                </p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <h4 class="font-semibold text-gray-800 mb-2">🎭 Search by Actor</h4>
+                        <p class="text-sm text-gray-600">Find all movies featuring your favorite actors</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <h4 class="font-semibold text-gray-800 mb-2">🎨 Search by Theme</h4>
+                        <p class="text-sm text-gray-600">Discover movies about specific topics or moods</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <h4 class="font-semibold text-gray-800 mb-2">🎬 Search by Director</h4>
+                        <p class="text-sm text-gray-600">Explore filmographies of renowned directors</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <h4 class="font-semibold text-gray-800 mb-2">💭 Natural Language</h4>
+                        <p class="text-sm text-gray-600">Describe what you want in your own words</p>
+                    </div>
                 </div>
             </div>
         </div>
@@ -112,7 +260,7 @@
             }
 
             showLoadingState();
-            searchStatus.textContent = 'Searching...';
+            searchStatus.innerHTML = `<span class="pulse">Searching for "${query}"...</span>`;
 
             try {
                 const response = await fetch(`${API_URL}/search`, {
@@ -131,8 +279,7 @@
                 displayResults(movies, query);
             } catch (error) {
                 console.error('Search error:', error);
-                searchStatus.textContent = 'Error connecting to server. Make sure the backend is running.';
-                searchStatus.className = 'text-center mt-4 text-red-600';
+                searchStatus.innerHTML = `<span class="text-red-600">⚠️ Error connecting to server. Make sure the backend is running.</span>`;
                 hideLoadingState();
             }
         }
@@ -144,40 +291,58 @@
             if (movies.length === 0) {
                 emptyState.classList.remove('hidden');
                 resultsDiv.innerHTML = '';
-                searchStatus.textContent = `No results for "${query}"`;
+                searchStatus.innerHTML = `<span class="text-gray-500">No results for "${query}"</span>`;
                 return;
             }
 
             emptyState.classList.add('hidden');
-            searchStatus.textContent = `Found ${movies.length} movies matching "${query}"`;
-            searchStatus.className = 'text-center mt-4 text-gray-600';
+            searchStatus.innerHTML = `
+                <span class="text-gray-700">Found <span class="font-bold text-purple-600">${movies.length}</span> movies for "${query}"</span>
+            `;
 
-            resultsDiv.innerHTML = movies.map(movie => `
-                <div class="movie-card bg-white rounded-lg shadow-md p-6 hover:shadow-lg">
-                    <div class="flex justify-between items-start mb-2">
-                        <h3 class="text-xl font-bold text-gray-800">${movie.title}</h3>
-                        <div class="flex gap-2">
-                            ${movie.match_type ? `<span class="text-xs px-2 py-1 bg-blue-100 text-blue-800 rounded-full">${movie.match_type}</span>` : ''}
-                            <span class="text-xs px-2 py-1 bg-green-100 text-green-800 rounded-full">
-                                ${(movie.score * 100).toFixed(0)}% match
-                            </span>
+            resultsDiv.innerHTML = movies.map((movie, index) => `
+                <div class="movie-card bg-white rounded-xl shadow-md hover:shadow-xl overflow-hidden border border-gray-100 transition-all">
+                    <div class="flex">
+                        <!-- Rank Number -->
+                        <div class="flex-shrink-0 w-16 bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                            <span class="text-2xl font-bold text-white">${index + 1}</span>
                         </div>
-                    </div>
-                    <div class="flex items-center gap-4 text-sm text-gray-600 mb-3">
-                        <span>${movie.year}</span>
-                        <span>•</span>
-                        <span>${movie.runtime} min</span>
-                        <span>•</span>
-                        <span class="flex items-center">
-                            ⭐ ${movie.rating}/10
-                        </span>
-                    </div>
-                    <p class="text-gray-700 mb-3 line-clamp-3">${movie.description}</p>
-                    <div class="text-sm text-gray-600">
-                        <p class="mb-1"><strong>Genre:</strong> ${movie.genre}</p>
-                        <p class="mb-1"><strong>Director:</strong> ${movie.director}</p>
-                        <p class="line-clamp-1"><strong>Cast:</strong> ${movie.actors}</p>
-                        ${movie.revenue ? `<p class="mt-1"><strong>Revenue:</strong> $${movie.revenue}M</p>` : ''}
+                        
+                        <!-- Movie Content -->
+                        <div class="flex-grow p-5">
+                            <div class="flex justify-between items-start mb-2">
+                                <div class="flex-grow">
+                                    <h3 class="text-xl font-bold text-gray-900">${movie.title}</h3>
+                                    <div class="flex items-center gap-3 text-sm text-gray-600 mt-1">
+                                        <span>${movie.year}</span>
+                                        <span>•</span>
+                                        <span>${movie.runtime} min</span>
+                                        <span>•</span>
+                                        <span class="rating-star font-semibold">★ ${movie.rating}</span>
+                                        <span>•</span>
+                                        <span>${movie.genre}</span>
+                                    </div>
+                                </div>
+                                <div class="flex gap-2 ml-4">
+                                    <span class="match-badge text-white text-xs px-3 py-1 rounded-full font-medium">
+                                        ${(movie.score * 100).toFixed(0)}%
+                                    </span>
+                                    ${movie.match_type ? `
+                                        <span class="${movie.match_type === 'keyword' ? 'keyword-badge' : 'semantic-badge'} text-white text-xs px-3 py-1 rounded-full">
+                                            ${movie.match_type}
+                                        </span>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            
+                            <p class="text-gray-700 mb-3 line-clamp-2">${movie.description}</p>
+                            
+                            <div class="flex gap-4 text-sm text-gray-600">
+                                <span><strong>Director:</strong> ${movie.director}</span>
+                                <span><strong>Cast:</strong> ${movie.actors}</span>
+                                ${movie.revenue ? `<span><strong>Revenue:</strong> $${movie.revenue}M</span>` : ''}
+                            </div>
+                        </div>
                     </div>
                 </div>
             `).join('');
@@ -221,8 +386,10 @@
 
         document.querySelectorAll('.example-search').forEach(button => {
             button.addEventListener('click', () => {
-                searchInput.value = button.textContent.trim();
-                searchMovies(searchInput.value);
+                const query = button.textContent.trim().replace(/^[^\s]+\s/, ''); // Remove emoji
+                searchInput.value = query;
+                searchMovies(query);
+                searchInput.focus();
             });
         });
 
@@ -232,17 +399,18 @@
                 if (response.ok) {
                     const data = await response.json();
                     if (!data.collection_loaded) {
-                        searchStatus.textContent = 'Backend is running but data not loaded. Please run: cd backend && python ingest.py';
-                        searchStatus.className = 'text-center mt-4 text-orange-600';
+                        searchStatus.innerHTML = `<span class="text-orange-600">⚠️ Backend is running but data not loaded. Please run: cd backend && python ingest.py</span>`;
                     }
                 }
             } catch (error) {
-                searchStatus.textContent = 'Cannot connect to backend. Please start it with: cd backend && uvicorn main:app --reload';
-                searchStatus.className = 'text-center mt-4 text-red-600';
+                searchStatus.innerHTML = `<span class="text-red-600">⚠️ Cannot connect to backend. Please start it with: cd backend && uvicorn main:app --reload</span>`;
             }
         }
 
         checkBackendStatus();
+        
+        // Focus search input on page load
+        searchInput.focus();
     </script>
 </body>
 </html>

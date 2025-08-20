@@ -8,6 +8,9 @@ from typing import List, Optional, Dict
 import os
 import re
 from difflib import SequenceMatcher
+import pickle
+from collections import Counter
+import math
 
 app = FastAPI()
 
@@ -35,6 +38,15 @@ except:
     collection = None
     print("Movie collection not found. Please run ingest.py first")
 
+# Load TF-IDF index
+try:
+    with open('tfidf_index.pkl', 'rb') as f:
+        tfidf_index = pickle.load(f)
+    print("Loaded TF-IDF index")
+except:
+    tfidf_index = None
+    print("TF-IDF index not found. Run tfidf_indexer.py to build it.")
+
 class SearchRequest(BaseModel):
     query: str
     limit: Optional[int] = 10
@@ -53,35 +65,62 @@ class MovieResult(BaseModel):
     score: float
     match_type: str
 
-def calculate_keyword_score(query: str, text: str) -> float:
-    """Calculate keyword matching score using fuzzy matching"""
-    if not text:
+def tokenize_text(text: str) -> List[str]:
+    """Tokenize text into lowercase words"""
+    return re.findall(r'\b[a-z]+\b', text.lower())
+
+def calculate_tfidf_keyword_score(query: str, text: str) -> float:
+    """Calculate keyword matching score using TF-IDF weights"""
+    if not text or not tfidf_index:
         return 0.0
     
-    query_lower = query.lower()
-    text_lower = text.lower()
+    # Tokenize both query and text
+    query_tokens = tokenize_text(query)
+    text_tokens = tokenize_text(text)
     
-    # Exact match
-    if query_lower in text_lower:
-        return 1.0
+    if not query_tokens:
+        return 0.0
     
-    # Word-by-word matching
-    query_words = query_lower.split()
-    text_words = text_lower.split()
+    # Create token sets for exact matching
+    query_token_set = set(query_tokens)
+    text_token_set = set(text_tokens)
     
-    # Check if all query words are in text
-    all_words_found = all(any(qw in tw for tw in text_words) for qw in query_words)
-    if all_words_found:
-        return 0.9
+    # Find matching tokens (exact word matches only)
+    matching_tokens = query_token_set.intersection(text_token_set)
     
-    # Fuzzy matching for partial matches
-    max_ratio = 0
-    for query_word in query_words:
-        for text_word in text_words:
-            ratio = SequenceMatcher(None, query_word, text_word).ratio()
-            max_ratio = max(max_ratio, ratio)
+    if not matching_tokens:
+        return 0.0
     
-    return max_ratio * 0.8
+    # Calculate TF-IDF weighted score
+    total_idf_weight = 0
+    matched_idf_weight = 0
+    
+    # Get IDF scores for query tokens
+    idf_scores = tfidf_index.get('idf_scores', {})
+    
+    for token in query_token_set:
+        # Get IDF score (default to average IDF if token not found)
+        idf = idf_scores.get(token, 3.0)  # 3.0 is a reasonable default
+        total_idf_weight += idf
+        
+        if token in matching_tokens:
+            matched_idf_weight += idf
+    
+    # Return weighted match score
+    if total_idf_weight > 0:
+        score = matched_idf_weight / total_idf_weight
+        
+        # Bonus for exact phrase match
+        if ' '.join(query_tokens) in text.lower():
+            score = min(1.0, score * 1.2)
+        
+        # Bonus if ALL query tokens are found
+        if len(matching_tokens) == len(query_token_set):
+            score = min(1.0, score * 1.1)
+        
+        return score
+    
+    return 0.0
 
 def is_likely_person_name(query: str) -> bool:
     """Check if query is likely a person's name"""
@@ -131,13 +170,14 @@ def hybrid_search(query: str, limit: int = 10) -> List[Dict]:
         # Semantic score (0-1, higher is better)
         semantic_score = max(0, 1 - (distance / 2))
         
-        # Keyword score for actors/directors
-        actor_score = calculate_keyword_score(query, metadata.get('actors', ''))
-        director_score = calculate_keyword_score(query, metadata.get('director', ''))
-        title_score = calculate_keyword_score(query, metadata.get('title', ''))
+        # TF-IDF weighted keyword score for actors/directors/title
+        actor_score = calculate_tfidf_keyword_score(query, metadata.get('actors', ''))
+        director_score = calculate_tfidf_keyword_score(query, metadata.get('director', ''))
+        title_score = calculate_tfidf_keyword_score(query, metadata.get('title', ''))
+        description_score = calculate_tfidf_keyword_score(query, metadata.get('description', '')) * 0.5
         
-        # Combined keyword score
-        keyword_score = max(actor_score, director_score, title_score * 0.8)
+        # Combined keyword score (title gets slight boost)
+        keyword_score = max(actor_score, director_score, title_score * 1.1, description_score)
         
         # Weighted final score
         # If it's a person name query, weight keyword matching higher
@@ -177,9 +217,10 @@ def hybrid_search(query: str, limit: int = 10) -> List[Dict]:
                 except:
                     semantic_score = 0
                 
-                actor_score = calculate_keyword_score(query, metadata.get('actors', ''))
-                director_score = calculate_keyword_score(query, metadata.get('director', ''))
-                keyword_score = max(actor_score, director_score)
+                actor_score = calculate_tfidf_keyword_score(query, metadata.get('actors', ''))
+                director_score = calculate_tfidf_keyword_score(query, metadata.get('director', ''))
+                title_score = calculate_tfidf_keyword_score(query, metadata.get('title', ''))
+                keyword_score = max(actor_score, director_score, title_score * 1.1)
                 
                 final_score = (keyword_score * 0.8) + (semantic_score * 0.2)
                 
